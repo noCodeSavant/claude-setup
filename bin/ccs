@@ -42,12 +42,12 @@ def scan(path: Path, cache: dict):
     """Extract session metadata, using mtime+size as the cache key."""
     st  = path.stat()
     key = str(path)
-    sig = f"{st.st_mtime_ns}:{st.st_size}:2"   # :2 = cache format with custom titles
+    sig = f"{st.st_mtime_ns}:{st.st_size}:3"   # :3 = cache format with custom titles + continued-in
     hit = cache.get(key)
     if hit and hit.get("sig") == sig:
         return hit
 
-    title = custom = cwd = branch = ""
+    title = custom = cont = cwd = branch = ""
     prompt = ""
     n_user = n_asst = 0
     sidechain = False
@@ -56,6 +56,12 @@ def scan(path: Path, cache: dict):
     try:
         with path.open(errors="replace") as fh:
             for line in fh:
+                if '"continued-in"' in line:     # conversation moved to another (often background) session
+                    try:
+                        cont = json.loads(line).get("continuedInSessionId") or cont
+                    except Exception:
+                        pass
+                    continue
                 if '"custom-title"' in line:   # /rename wins over the AI title
                     try:
                         custom = json.loads(line).get("customTitle") or custom
@@ -110,7 +116,7 @@ def scan(path: Path, cache: dict):
         pass
     rec = {
         "sig": sig, "sid": path.stem, "file": str(path),
-        "title": custom or title or prompt or "(untitled)",
+        "title": custom or title or prompt or "(untitled)", "cont": cont,
         "prompt": prompt, "cwd": cwd, "branch": branch,
         "mtime": mtime, "turns": n_user, "replies": n_asst,
         "sidechain": sidechain, "entrypoint": entrypoint,
@@ -188,6 +194,18 @@ def collect(show_all=False):
                and r.get("entrypoint", "") in ("", "cli")   # sdk-cli = programmatic (claude -p, agents)
                and r.get("turns", 0) > 0]
     save_cache(cache)
+    active = active_sessions()
+    for r in out:
+        r["bg"] = active.get(r["sid"], {}).get("kind") == "background"
+    have = {r["sid"] for r in out}
+    for sid, a in active.items():  # background sessions whose transcript isn't written yet
+        if a.get("kind") == "background" and sid not in have:
+            out.append({"sid": sid, "file": "", "cwd": a.get("cwd", ""), "branch": "", "title": a.get("name") or "(background)",
+                        "prompt": "", "mtime": (a.get("startedAt") or 0) / 1000, "turns": 1, "replies": 0, "bg": True,
+                        "entrypoint": "cli", "sidechain": False, "cont": ""})
+    known = {r["sid"] for r in out}
+    if not show_all:  # its conversation lives on in a newer session; reopening the old one only makes a copy
+        out = [r for r in out if r["sid"] in active or not (r.get("cont") and r["cont"] in known)]
     out.sort(key=lambda r: r["mtime"], reverse=True)
     have = {r["cwd"] for r in out}
     out += [r for r in project_rows() if r["cwd"] not in have]   # projects with no session yet, at the bottom
@@ -231,13 +249,23 @@ def preview(arg):
         print()
 
 
+def active_sessions():
+    """{sessionId: entry} for live sessions per `claude agents --json` (entry has kind, name, cwd, startedAt)."""
+    try:
+        out = subprocess.run(["claude", "agents", "--json"], capture_output=True, text=True, timeout=20).stdout
+        return {a["sessionId"]: a for a in json.loads(out) if a.get("sessionId")}
+    except Exception:
+        return {}
+
+
 def running_sids():
     """Session ids that already have a live `claude --resume` process (never open them twice)."""
     try:
         out = subprocess.run(["pgrep", "-af", "claude"], capture_output=True, text=True, timeout=3).stdout
     except Exception:
         return set()
-    return set(re.findall(r"--resume\s+([0-9a-f-]{36})", out))
+    live = set(re.findall(r"--resume\s+([0-9a-f-]{36})", out))
+    return live | {sid for sid, a in active_sessions().items() if a.get("kind") != "background"}
 
 
 def restore_set(rows, hours=24.0):
@@ -296,12 +324,13 @@ def launch(rec, mode):
         print(f"warning: {cwd or '(unknown)'} no longer exists; using ~", file=sys.stderr)
         cwd = os.path.expanduser("~")
 
-    resume = [] if sid.startswith("new:") else ["--resume", sid]
-    cmd = " ".join(["claude", *map(shlex.quote, resume)])
+    resume = [] if sid.startswith("new:") else ["attach", sid[:8]] if rec.get("bg") else ["--resume", sid]
+    argv = ["claude"] + resume   # attach takes no session flags
+    cmd = " ".join(map(shlex.quote, argv))
 
     if mode == "here" or not WT:
         os.chdir(cwd)
-        os.execvp("claude", ["claude", *resume])
+        os.execvp("claude", argv)
 
     subprocess.Popen(
         [WT, "-w", "0" if mode == "tab" else "-1", "new-tab",
