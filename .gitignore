@@ -15,3 +15,8 @@
 !hooks/**
 !skills/
 !skills/**
+!machine/
+!machine/**
+# claude.ai-synced skills and symlinked repos are not ours to version
+skills/synced/
+skills/atelier

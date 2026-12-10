@@ -1,0 +1,4 @@
+- [Decisive recommendations](feedback_decisive_recommendations.md) — Manan wants my expert pick, not option-menus; don't over-deliberate subjective choices
+- [Prisma 7 on Vercel](feedback_prisma7_vercel.md) — must add `postinstall: prisma generate` or build fails with missing PrismaClient
+- [Prisma 7 TypeScript typing](feedback_prisma7_typescript.md) — use `typeof array[number]` for map callbacks; Prisma namespace not exported
+- [Unsplash CDN URL resolution](feedback_unsplash_ids.md) — short search-page IDs need resolving via photo page; plus.unsplash.com needs separate remote pattern

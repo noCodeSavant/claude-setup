@@ -1,0 +1,9 @@
+{
+  "name": "Claude Sessions",
+  "guid": "{b5a1c2d3-4e5f-6789-abcd-ef0123456789}",
+  "commandline": "wsl.exe -d Ubuntu --cd ~ -- bash -lic ccs",
+  "icon": "🧠",
+  "colorScheme": "Ubuntu",
+  "cursorShape": "filledBox",
+  "font": { "face": "Ubuntu Mono", "size": 13 }
+}

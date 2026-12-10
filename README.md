@@ -33,3 +33,20 @@ tabs when `wt.exe` is on PATH (WSL), otherwise resumes in place.
 | `Tab` | mark several rows, then `Enter` opens each in its own tab |
 | `ctrl-r` / `ccs --restore [hours] [--yes]` | reopen the newest session of every project active in your last working day (skips ones already running) |
 | `ccs --list` / `--all` | plain listing / include agent and sdk sessions |
+
+## New machine (`machine/`)
+
+```sh
+git clone https://github.com/noCodeSavant/claude-setup.git ~/.claude
+~/.claude/machine/setup.sh      # fzf/jq, ccs link, bashrc hook, .wslconfig, memory, Notion MCP
+claude setup-token              # then: echo 'export CLAUDE_CODE_OAUTH_TOKEN=…' > ~/.config/claude-token.env; chmod 600 it
+```
+
+- `wslconfig` → `%USERPROFILE%\.wslconfig`: memory cap (set ~60% of RAM: 10GB on 16GB, 20GB on 32GB),
+  `autoMemoryReclaim=gradual`, sparse VHD. Applies after `wsl --shutdown`.
+- `windows-terminal-profile.json`: paste into Windows Terminal → Settings → Open JSON → `profiles.list`.
+- `memory/`: global auto-memory, copied into `~/.claude/projects/<home>/memory/`.
+- Plugins reinstall themselves from `settings.json` (`enabledPlugins` + `extraKnownMarketplaces`).
+- Not versioned (secrets, re-auth by hand): Claude login token, `gh auth login`, PostHog / Penpot MCP
+  (`claude mcp add -s user --transport http posthog https://mcp.posthog.com/mcp --header "Authorization: Bearer …"`),
+  git identity (`~/.gitconfig`), Vercel/Cloudflare/gcloud CLIs.
