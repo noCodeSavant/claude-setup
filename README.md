@@ -38,7 +38,7 @@ tabs when `wt.exe` is on PATH (WSL), otherwise resumes in place.
 
 ```sh
 git clone https://github.com/noCodeSavant/claude-setup.git ~/.claude
-~/.claude/machine/setup.sh      # fzf/jq, ccs link, bashrc hook, .wslconfig, memory, Notion MCP
+~/.claude/machine/setup.sh      # fzf/jq, ccs link, bashrc hook, .wslconfig, memory
 claude setup-token              # then: echo 'export CLAUDE_CODE_OAUTH_TOKEN=…' > ~/.config/claude-token.env; chmod 600 it
 ```
 
@@ -47,6 +47,6 @@ claude setup-token              # then: echo 'export CLAUDE_CODE_OAUTH_TOKEN=…
 - `windows-terminal-profile.json`: paste into Windows Terminal → Settings → Open JSON → `profiles.list`.
 - `memory/`: global auto-memory, copied into `~/.claude/projects/<home>/memory/`.
 - Plugins reinstall themselves from `settings.json` (`enabledPlugins` + `extraKnownMarketplaces`).
-- Not versioned (secrets, re-auth by hand): Claude login token, `gh auth login`, PostHog / Penpot MCP
+- Not versioned (secrets, re-auth by hand): Claude login token, `gh auth login`, PostHog MCP
   (`claude mcp add -s user --transport http posthog https://mcp.posthog.com/mcp --header "Authorization: Bearer …"`),
   git identity (`~/.gitconfig`), Vercel/Cloudflare/gcloud CLIs.

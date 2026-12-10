@@ -14,7 +14,5 @@ win_home=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')"
 mem=~/.claude/projects/$(echo "$HOME" | tr '/' '-')/memory
 mkdir -p "$mem" && cp -n ~/.claude/machine/memory/*.md "$mem/"
 
-# MCP servers without secrets; the rest need keys (see README)
-claude mcp add -s user --transport http notion https://mcp.notion.com/mcp || true
 
 echo "Done. Next: claude setup-token (see README), Windows Terminal profile in machine/windows-terminal-profile.json, wsl --shutdown."
